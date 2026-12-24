@@ -1,6 +1,5 @@
 // The help popup. Port of help.c, with the original texts.
 import doc from "./help/doc.txt";
-import man from "./help/man.txt";
 import quick from "./help/quick.txt";
 
 export function setupHelp(openButton: HTMLElement, dialog: HTMLDialogElement): void {
@@ -14,7 +13,6 @@ export function setupHelp(openButton: HTMLElement, dialog: HTMLDialogElement): v
 
   text.textContent = quick;
   on("helpQuick", show(quick));
-  on("helpMan", show(man));
   on("helpDoc", show(doc));
   on("helpQuit", () => dialog.close());
   dialog.addEventListener("keydown", (e) => {

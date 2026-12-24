@@ -27,7 +27,7 @@ lists every deliberate difference from the original.
 | `src/main.ts` | Page wiring and the run loop | `main.c`, `timestep.c` |
 | `src/scrollbar.ts` | Temperature control | Xaw Scrollbar, `changeTemp()` |
 | `src/params.ts` | URL parameters | X resources, `XGas.ad` |
-| `src/help.ts`, `src/help/*.txt` | Help popup and its texts | `help.c`, `quick.c`, `man.c`, `doc.c` |
+| `src/help.ts`, `src/help/*.txt` | Help popup and its texts | `help.c`, `quick.c`, `doc.c` |
 | `src/icon.ts` | Favicon | `xgas.icon` |
 | `src/index.html`, `src/style.css` | Page template and Athena look | |
 | `build.mjs` | Bundles with esbuild and inlines everything | `Imakefile` |
@@ -48,9 +48,9 @@ lists every deliberate difference from the original.
 - `.txt` imports work only through esbuild, so tests cannot import `help.ts`.
 - The built page must work from `file://` and from any path: no external
   requests and no separate assets.
-- `src/help/man.txt` and `doc.txt` are the original texts with page breaks
-  removed. Put new documentation in `README.md`, and new controls also in
-  `quick.txt`.
+- `src/help/doc.txt` is the original text with page breaks removed. The man page
+  is left out on purpose. Put new documentation in `README.md`, and new controls
+  also in `quick.txt`.
 - Record any new deviation from the original in the README table.
 
 ## Conventions

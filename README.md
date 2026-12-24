@@ -21,7 +21,7 @@ cold one.
 | Left and right scrollbars | Set the temperature of each box, 0 to 500 K. Drag, or use the arrow, Page Up/Down, Home and End keys |
 | run / pause | Start and stop the simulation |
 | step | Advance one timestep |
-| help | Show the quick help, man page and original documentation |
+| help | Show the quick help and the original documentation |
 | quit | Stop, remove the molecules, and reset the clock and temperatures |
 | Bottom right corner of the chamber | Drag to resize. This removes the molecules |
 
@@ -83,6 +83,7 @@ were changed on purpose:
 | Pixels per millimetre come from the display | Always 3, the value for a 96 dpi display |
 | Quit ends the program | Quit resets, because a page cannot close its own tab |
 | Help opens empty | Help opens with the quick help |
+| Help also shows the man page | Left out as redundant. It is on the `X11R5` branch |
 
 `autoStart` appears in the later man page but not in the source on the `X11R5`
 branch, so filling the chamber is this port's interpretation of "good for canned
