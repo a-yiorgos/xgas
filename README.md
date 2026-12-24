@@ -57,6 +57,7 @@ Needs Node.js 22.18 or later.
 npm install
 npm run build    # writes dist/index.html
 npm run dev      # http://localhost:8000, rebuilt on every page load
+HOST=0.0.0.0 PORT=8081 npm run dev   # reachable from other machines
 npm run check    # type check, tests and build
 ```
 

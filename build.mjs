@@ -1,6 +1,7 @@
 // Bundles src/ into one self-contained file, dist/index.html.
 //   node build.mjs           build once
-//   node build.mjs --serve   rebuild on every page load, http://localhost:8000
+//   node build.mjs --serve   rebuild on every page load, http://127.0.0.1:8000
+//                            (set HOST and PORT to change the address)
 import { build } from "esbuild";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -29,6 +30,7 @@ async function render() {
 
 if (process.argv.includes("--serve")) {
   const port = Number(process.env.PORT ?? 8000);
+  const host = process.env.HOST ?? "127.0.0.1";
   createServer(async (_req, res) => {
     try {
       const html = await render();
@@ -36,7 +38,7 @@ if (process.argv.includes("--serve")) {
     } catch (err) {
       res.writeHead(500, { "content-type": "text/plain" }).end(String(err));
     }
-  }).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/`));
+  }).listen(port, host, () => console.log(`http://${host}:${port}/`));
 } else {
   const html = await render();
   await mkdir("dist", { recursive: true });
