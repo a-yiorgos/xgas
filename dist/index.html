@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<!--
+xgas - animated simulation of an ideal gas
+
+Copyright 1989, 1990, 1991 Massachusetts Institute of Technology
+Copyright 1990, 1991 Larry Medwin
+
+Permission to use, copy, modify, distribute, and sell this software and its
+documentation for any purpose is hereby granted without fee, provided that
+the above copyright notice appear in all copies and that both that
+copyright notice and this permission notice appear in supporting
+documentation, and that the name of M.I.T. not be used in advertising or
+publicity pertaining to distribution of the software without specific,
+written prior permission.  M.I.T. makes no representations about the
+suitability of this software for any purpose.  It is provided "as is"
+without express or implied warranty.
+
+M.I.T. DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
+BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xgas</title>
+<style>/* Athena widget look: 1px borders, 4px spacing, no colour, no rounding. */
+:root { --fg: black; --bg: white; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+  align-items: flex-start;
+  /* The X root window weave */
+  background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 4px 4px;
+  color: var(--fg);
+  font: 15px/1 "9x15", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+.window { background: var(--bg); color: var(--fg); border: 2px solid var(--fg); }
+dialog.window { position: static; margin: 0; padding: 0; max-width: 100%; }
+.titlebar {
+  margin: 0;
+  padding: 3px;
+  border-bottom: 1px solid var(--fg);
+  font: inherit;
+  text-align: center;
+}
+.frame { padding: 4px; display: flex; flex-direction: column; gap: 4px; }
+.row { display: flex; gap: 4px; }
+
+button, .label { border: 1px solid var(--fg); padding: 3px 5px; }
+button {
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { box-shadow: inset 0 0 0 1px var(--fg); }
+button:active, button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.gap { margin-left: 40px; }
+.wide-gap { margin-left: 96px; }
+.label { min-width: 84px; min-height: 23px; text-align: center; white-space: pre; }
+#clock { flex: 1; }
+
+.scrollbar {
+  position: relative;
+  flex: none;
+  width: 16px;
+  border: 1px solid var(--fg);
+  cursor: ns-resize;
+  overflow: hidden;
+  touch-action: none;
+}
+.thumb {
+  position: absolute;
+  width: 100%;
+  height: 7px;
+  margin-top: -3px;
+  background: repeating-conic-gradient(var(--fg) 0 25%, var(--bg) 0 50%) 0 0 / 2px 2px;
+}
+
+/* content-box: the resources give the size inside the border */
+#lab {
+  box-sizing: content-box;
+  border: 1px solid var(--fg);
+  min-width: 60px;
+  min-height: 60px;
+  overflow: hidden;
+  resize: both;
+}
+#lab canvas { display: block; cursor: crosshair; touch-action: manipulation; }
+
+#helpText {
+  width: 475px;
+  max-width: 100%;
+  height: 450px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--fg);
+  overflow: auto;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+@media (max-width: 420px) {
+  body { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<main class="window">
+  <h1 class="titlebar">xgas</h1>
+  <div class="frame">
+    <div class="row">
+      <button id="quit" title="Stop and reset">quit</button>
+      <button id="run" class="gap" aria-pressed="false">run</button>
+      <button id="pause" aria-pressed="false">pause</button>
+      <button id="step">step</button>
+      <button id="help" class="gap">help</button>
+    </div>
+    <div class="row">
+      <div id="tempControl0" class="scrollbar" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Left box temperature"><div class="thumb"></div></div>
+      <div id="lab"><canvas role="img" aria-label="Gas chamber: two boxes joined by a hole. Click to add a molecule, Shift+click to fill."></canvas></div>
+      <div id="tempControl1" class="scrollbar" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Right box temperature"><div class="thumb"></div></div>
+    </div>
+    <div class="row">
+      <div id="tempDisplay0" class="label"></div>
+      <div id="clock" class="label"></div>
+      <div id="tempDisplay1" class="label"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="helpShell" class="window" aria-label="xgas help">
+  <div class="titlebar">helpShell</div>
+  <div class="frame">
+    <div class="row">
+      <button id="helpQuit">quit</button>
+      <button id="helpQuick" class="wide-gap">quick</button>
+      <button id="helpMan">man</button>
+      <button id="helpDoc">doc</button>
+    </div>
+    <pre id="helpText" tabindex="0"></pre>
+  </div>
+</dialog>
+<script>"use strict";(()=>{var z=`                              Ideal Gas Simulation
+                                  Larry Medwin
+                                   April 1991
+
+          1.  The Physical Model
+
+          This is physical simulation of the behavior of an Ideal Gas.
+          The gas is represented by molecules in a chamber, which con-
+          sists of two boxes separated by a wall with a hole.  Gas
+          molecules move around with velocities determined by their
+          temperature:
+
+              Kinetic energy = Thermal energy, or
+                 1  2
+                 - m v  = K  T
+                 2         b
+
+          Molecular trajectories are linear (inertial) until a colli-
+          sion with a wall.  These collisions are inelastic; that is,
+          energy is not conserved.  For example, if the wall tempera-
+          ture is greater than the molecule temperature, the molecule
+          emerges from the collision with increased velocity.  In
+          addition, the angle of reflection is only approximately
+          equal to the angle of incidence; a random component added to
+          the trajectories allows the molecules to approach equili-
+          brium.
+
+          Since the gas is ideal, collisions between molecules are not
+          considered.
+
+          2.  The Implementation
+
+          As shown in Figure 1, the Ideal Gas Demo consists of the
+          chamber consisting of two boxes, which contain the
+          molecules, two temperature controls, and the temperature
+          readings under the two separately heated portions of the
+          chamber.  There is a wall with a hole separating the two
+          boxes of the chamber.
+
+          2.1.  Widget Hierarchy
+
+          The HP Widget set was used in the original version; a port
+          to the Athena Widget set was implemented by Dave Sternlicht,
+          of the X Consortium.  The widget hierarchy is described in
+          Figure 1.
+
+          Ideal Gas Simulation                                       1
+
+          ____________________________________________________________
+
+          toplevel (applicationShell)
+              frame (form)
+                  quit (command)
+                  run (toggle)
+                  pause (toggle)
+                  step (command)
+                  help (command)
+                      helpShell (toplevelShell)
+                          helpFrame (form)
+                              helpQuit (command)
+                              helpQuick (command)
+                              helpMan (command)
+                              helpDoc (command)
+                          helpText (asciiText)
+                  chamber[].control (scrollbar)
+                  chamber[].display (label)
+                  clock (label)
+                  lab (gas)
+
+                           Figure 1. Widget Hierarchy
+          ____________________________________________________________
+
+          The widget hierarchy includes two shell widgets accessible
+          to the window manager.  One is the toplevel widget, the
+          parent all widgets.  It contains a form widget which, in
+          turn, contains all the controls, displays, and the simula-
+          tion area.  The top edge of the frame has a row of command
+          buttons.  Two of these buttons, run and pause, form a radio
+          group, to indicate whether the simulation is in run mode or
+          pause mode.  There are two scrollbars, one on each side of
+          the lab area.  The scrollbar is used to set the temperature,
+          which is displayed in the label below it.  Also below the
+          lab is the clock display, which reports the simulated time.
+          The other shell is a help popup.  It contains a text widget
+          which can scroll through the man page, quick-help (a list of
+          the mouse button actions), and this document.
+
+          Two Graphics Contexts (GC) are used in the gas widget.  One
+          describes the walls of the chamber, and the other describes
+          the molecules, which are filled rectangles.  Since the
+          molecules move, and must be erased before shown in their new
+          position, they are drawn using the XOR function.  This
+          allows them to be erased by drawing them twice in the same
+          position.
+
+          A trick is used to speed up the drawing of the molecules.
+          The plural XFillRectangles call is passed an XRectangles
+
+          Ideal Gas Simulation                                       2
+
+          array which contains two entries for each molecule.  These
+          entries contain the old position and the new position.  On
+          alternate timesteps, either the odd or even elements of this
+          array are updated with the new molecule positions.  The
+          result is that the old positions are redrawn and erased,
+          while the new positions are drawn for the first time and
+          remain visible.  This reduces the annoying "flicker" that
+          results from two separate calls to XDrawRectangles using a
+          single array, in which the no molecules are visible, while
+          the XRectangle array is being updated.  Care must be taken
+          to properly update this array in the addMolecule and expose
+          event callbacks.
+
+          A bitmap was created with bitmap(1), and compiled into the
+          program to be used as an icon.
+
+          2.2.  The Data Structures
+
+          There are two main data structures: the molecules and the
+          chamber (boxes).  These are defined in the "gas.h" header
+          file.
+
+          An array of molecule data structures contains the equation
+          of motion of the molecule, the time of its next collision,
+          and its kinetic energy (expressed as a temperature).
+
+          The chamber is an array of two boxes.  Each box consists of
+          an array of 6 walls, one of which is an opening to the other
+          box.  The temperature is associated with each box; this tem-
+          perature is updated by scrollbar callbacks.
+
+          Each wall and corner in the box has an enumerated "type."
+          This type, TOP, BOTTOM, LEFT, or RIGHT, NW, SW, SE, NE, is
+          used as an index into a WallParam array.  The WallParam
+          array contains the coefficients of the reflection and rota-
+          tion matrices used in the computation of collisions with the
+          walls.
+
+          2.3.  Physics and Algorithms
+
+          Calculations of molecule positions are repeated every
+          timestep.  The simulation begins by calculating the new
+          positions of each molecules.  After each time step, the
+          value of the variable "labData.time" is incremented by the
+          value "labData.timestepSize."
+
+          At each timestep, the "dynamics" routine is called for each
+          molecule.  The time of next collision of a given molecule is
+          contained in molecule[i].collisionTime.  This is compared
+          with the current time (labData.time) to determine if a
+          molecule will collide with a wall during this timestep.  In
+
+          Ideal Gas Simulation                                       3
+
+          this case, the "collide" routine is called; otherwise the
+          "inertia" routine is called.  Note that knowing the time of
+          the next collision allows the timestep routines to ignore
+          the walls until the collision actually occurs.
+
+          The inertia routine just solves for the molecule's location
+          using the equations of motion associated with the molecule.
+
+          The collision is much more complicated.  First, the trajec-
+          tory is reflected by the wall or corner.  A molecule that
+          hits corner has both its x and y velocity components multi-
+          plied by -1.  A molecule that hits a wall has either its x
+          or y velocity component multiplied by -1, depending on which
+          way it would bounce in a completely elastic collision (bil-
+          liard balls).
+
+          The reflection angle deviates from an exact reflection by a
+          random component, which is determined by the X resource
+          "randomBounce." At the same time, the temperature of the
+          molecule approaches the wall temperature at a rate deter-
+          mined by the X resource "equilibrium." Now that the new
+          "temperature" and angle of trajectory have been determined,
+          the new equations of motion are calculated.  Using these
+          equations of motion, the next wall collision is found,
+          including the possibility of moving to the other chamber.
+          This process is repeated until the next collision time is
+          after the end of this timestep, Then the inertia routine is
+          called to compute the position of the molecule at the end of
+          the timestep.
+
+          2.4.  Run/Pause/Step control
+
+          The main computations are performed at regular intervals
+          (every "delay" milliseconds, using the X resources) via the
+          timeout mechanism.  The intrinsics call XtAddTimeOut causes
+          a callback to be called after a given delay.  In "run" mode,
+          XtAddTimeOut is automatically called at the end of each
+          timestep.  Switching to "pause" mode removes this callback
+          using XtRemoveTimeOut.  In "pause" mode, the "step" button
+          will perform a timestep calculation without calling
+          XtAddTimeOut.
+
+          2.5.  Performance and accuracy
+
+          100 molecules were simulated with a timestep of 3
+          microseconds.  The computation of 2.0 simulated milliseconds
+          required about 75 CPU seconds.
+
+          The physical conditions of this simulation represent very
+          high vacuum (very low density of molecules per cm squared --
+          this is a two dimensional simulation).  The approach to
+
+          Ideal Gas Simulation                                       4
+
+          equilibrium occurs only through wall collisions.  Because of
+          the line of sight trajectories, and the large aperture
+          between the chambers, equilibrium is never reached.  How-
+          ever, the approach towards equilibrium is evident from the
+          migration of molecules from the warm to the cold chamber.
+
+          2.6.  Bugs, enhancements, and Numerical Considerations
+
+          Doubles are used for the coefficients of the equations of
+          motion and the collision times.  Originally floats were used
+          for these numbers, but the equations of motion are numeri-
+          cally unstable, and would cause errors after some 10,000 to
+          15,000 timesteps.  Using doubles allows some 375,000
+          timesteps to be computed before this instability causes an
+          error.
+
+          A better solution was to compute the trajectories using
+          integer arithmetic.  The endpoints (collision positions) of
+          each trajectory are integer locations on the walls.  The
+          actual coefficients of the trajectory and the time until the
+          next collision are floating point numbers, but they are
+          recomputed from new integer endpoints at each collision.
+          Using this new scheme, xgas has simulated 100 molecules for
+          more than a million timesteps.
+
+          3.  Appendix
+
+          Figure 2 is a list of X resources which were created espe-
+          cially for controlling some of the physical aspects of the
+          simulation, and a typical value.  Figure 3 is a schematic of
+          the chamber which identifies the array indices of the points
+          and lines making up the walls.
+
+          Ideal Gas Simulation                                       5
+
+              ____________________________________________________
+
+              #
+              #   timestepSize in microseconds
+              XGas*timestepSize:               3.0
+              #
+              # delay in milliseconds
+              #   Real time between timestep computations.
+              #   This doesn't overload my XR4 server running on a Sun 3/110.
+              XGas*delay:                      30
+              #
+              # randomBounce
+              #   0.0:    Angle of reflection equals angle of incidence.
+              #   1.0:    The two angles are unrelated.
+              XGas*randomBounce:               0.2
+              #
+              #   0.0:    No kinetic energy is exchanged with the wall
+              #             during a collision
+              #   1.0:    The molecule emerges with a kinetic energy
+              #             corresponding to the wall temperature.
+              XGas*equilibrium:                0.9
+              #
+              #   maxMolecules
+              #           maximum number of molecules that can be created
+              #             with the mouse
+              XGas*maxMolecules:               100
+              #
+
+              ____________________________________________________
+
+              Figure 2. Controlling Simulation Parameters with X Resources
+
+          Ideal Gas Simulation                                       6
+
+              ____________________________________________________
+
+                   p[0]                 p[2]                  p[4]
+                     +--------------------+--------------------+
+                     |        w2          |        w2          |
+                     |                    |                    |
+                     |                  w1|w1                  |
+                     |                    |                    |
+                     |                    |                    |
+                     |                    +p[6]                |
+                     |                                         |
+                     |w3                w0 w0                w3|
+                     |                                         |
+                     |                    +p[7]                |
+                     |                    |                    |
+                     |                    |                    |
+                     |                  w5|w5                  |
+                     |                    |                    |
+                     |        w4          |         w4         |
+                     +--------------------+--------------------+
+                   p[1]                 p[3]                  p[5]
+
+              ____________________________________________________
+
+                    Figure 3. Assignment of walls and points
+
+          Ideal Gas Simulation                                       7
+`;var U=`XGAS(1)                  USER COMMANDS                    XGAS(1)
+
+NAME
+     xgas - animated simulation of an ideal gas
+
+SYNOPSIS
+     xgas [-option ...]
+
+DESCRIPTION
+     xgas is a physical simulation of an ideal gas  in  a  heated
+     box.   Gas  molecules  move  around  the box with velocities
+     dependent on their temperature.  A chamber consisting of two
+     boxes  contains  the  gas molecules; the temperature of each
+     box can be independently controlled by  a  scrollbar.   When
+     gas  molecules  collide  with  the  walls, their temperature
+     approaches that of the box.
+
+     Use mouse button 1 to create molecules one at a time at  the
+     cursor  position.   Use mouse button 2 to create the maximum
+     number of molecules at the cursor position.
+
+OPTIONS
+     This is a toolkit program;
+             all the usual toolkit options are available.
+
+X DEFAULTS
+     The xgas program uses the following X resources:
+
+     timeStepSize
+             Specifies   the   simulated   time    duration    in
+             microseconds for each cycle of computation.
+
+     delay   Specifies the real time  interval  between  timestep
+             computations.
+
+     randomBounce
+             In each wall collision, a molecule  bounces  elasti-
+             cally (angle of incidence = angle of reflection).  A
+             component of randomness  is  added  to  this  angle.
+             RandomBounce  varies from 0.0 (no randomness) to 1.0
+             (completely random angle of incidence).
+
+     equilibrium
+             During each wall  collision,  a  molecule's  kinetic
+             energy approaches that corresponding to the tempera-
+             ture of  the  wall.   If  equilibrium  is  1.0,  the
+             molecule  reaches  the wall temperature immediately.
+             For  values  between  1.0  and  0.0,  the   molecule
+             approaches the temperature of the wall more slowly.
+
+     maxMolecules
+             Specifies the maximum number  of  molecules  in  the
+             simulation.
+
+X Version 11         Last change: Release 5                     1
+
+XGAS(1)                  USER COMMANDS                    XGAS(1)
+
+SEE ALSO
+     X(1), xwd(1)
+
+BUGS
+     When the chamber is resized, molecules should be  rearranged
+     appropriately.   Instead, the molecule arrays are reinitial-
+     ized.
+
+COPYRIGHT
+     Copyright 1991, Massachusetts Institute of Technology.
+
+AUTHOR
+     Larry Medwin
+
+X Version 11         Last change: Release 5                     2
+`;var N=`                                xgas Quick Help
+
+              MB 1 in chamber:   create 1 molecule
+              MB 2 in chamber:   create maximum number of molecules
+
+              run/pause:      toggle single step mode
+              step:           move one timestep
+
+              Browser version:
+              Shift+click:    same as MB 2
+              scrollbars:     drag, or arrow keys when focused
+              window corner:  drag to resize (removes the molecules)
+              quit:           stop and reset
+`;function $(t,e){let o=e.querySelector("pre"),i=(n,r)=>e.querySelector(`#${n}`).addEventListener("click",r),s=n=>()=>{o.textContent=n,o.scrollTop=0};o.textContent=N,i("helpQuick",s(N)),i("helpMan",s(U)),i("helpDoc",s(z)),i("helpQuit",()=>e.close()),e.addEventListener("keydown",n=>{n.key==="Escape"&&e.close()}),t.addEventListener("click",()=>{e.open||e.show()})}var ae="ffffffffffff01008000008001008000008001c08000008001c080000080310080000080310680000080010683300080010083300080010080000080c10080000080c10080000080010080000080011880000080011880000080190080000080190080000080010080000080010080000080010606000080010606000080010000000080010000000083010000030083010c00030080010c0000008019000000008019000000008001008000008001008000008001008300008001008300008001068000008001068000008001008000008031008000008031008000008001008000008001008000008001308c00068001308c000680010080000080010080000080310080000080310080000080010080000080010080000080ffffffffffff";function Z(){let t=document.createElement("canvas");t.width=t.height=48;let e=t.getContext("2d");e.fillStyle="white",e.fillRect(0,0,48,48),e.fillStyle="black";for(let i=0;i<2304;i++)parseInt(ae.slice((i>>3)*2,(i>>3)*2+2),16)>>(i&7)&1&&e.fillRect(i%48,Math.floor(i/48),1,1);let o=document.createElement("link");o.rel="icon",o.href=t.toDataURL(),document.head.append(o)}var p={timestepSize:3,delay:30,randomBounce:.2,equilibrium:.5,maxMolecules:50,autoStart:!1,motion:"smooth",width:300,height:300,foreground:"black",background:"white"},T=60;function j(t){let e=new Map;for(let[n,r]of new URLSearchParams(t))e.set(n.toLowerCase(),r.trim());let o=(...n)=>n.map(r=>e.get(r)).find(r=>r!==void 0),i=(n,r,a,...l)=>{let c=o(...l),u=c?Number(c):NaN;return Number.isFinite(u)?Math.min(a,Math.max(r,u)):n},s=o("autostart","as");return{timestepSize:i(p.timestepSize,.01,1e3,"timestepsize","ts"),delay:i(p.delay,1,6e4,"delay","d"),randomBounce:i(p.randomBounce,0,1,"randombounce","rb"),equilibrium:i(p.equilibrium,0,1,"equilibrium","eq"),maxMolecules:Math.floor(i(p.maxMolecules,1,1e4,"maxmolecules","mm")),autoStart:s!==void 0&&!/^(0|false|no|off)$/i.test(s),motion:o("motion")?.toLowerCase()==="original"?"original":"smooth",width:Math.floor(i(p.width,T,4e3,"width")),height:Math.floor(i(p.height,T,4e3,"height")),foreground:o("foreground","fg")||p.foreground,background:o("background","bg")||p.background}}var se=138062e-21,re=332e-26,x=500,E=300,R=1e-10,m=3,le=1,ce=100,F=0,P=1,W=2,A=3,he=4,ue=5,me=6,de=7,C=[[1,0],[0,1]],k=[[0,-1],[1,0]],L=[[-1,0],[0,-1]],q=[[0,1],[-1,0]],pe=[{reflect:{x:1,y:-1},toRotate:q,fromRotate:k},{reflect:{x:-1,y:1},toRotate:L,fromRotate:L},{reflect:{x:1,y:-1},toRotate:k,fromRotate:q},{reflect:{x:-1,y:1},toRotate:C,fromRotate:C},{reflect:{x:-1,y:-1},toRotate:C,fromRotate:C},{reflect:{x:-1,y:-1},toRotate:k,fromRotate:q},{reflect:{x:-1,y:-1},toRotate:L,fromRotate:L},{reflect:{x:-1,y:-1},toRotate:q,fromRotate:k}];function D(t){let e=Math.max(t,le);return 1e-5*Math.sqrt(2*se*e/re)}var B=class{options;chamber=[{walls:[],temperature:E},{walls:[],temperature:E}];molecules=[];timestep=0;recoveries=0;heightMM=0;random;constructor(e,o,i,s=Math.random){this.options=e,this.random=s,this.resize(o,i)}get time(){return this.timestep*this.options.timestepSize}resize(e,o){this.molecules=[];let i=(e-1)/m,s=(o-1)/m;this.heightMM=s;let n=(l,c)=>({x:Math.trunc(l),y:Math.trunc(c)}),r=[n(0,0),n(0,s),n(i/2,0),n(i/2,s),n(i,0),n(i,s),n(i/2,.4*s),n(i/2,.6*s)],a=(l,c,u)=>({end:[r[l],r[c]],type:u});this.chamber[0].walls=[a(6,7,P),a(2,6,P),a(0,2,F),a(0,1,A),a(1,3,W),a(7,3,P)],this.chamber[1].walls=[a(6,7,A),a(2,6,A),a(2,4,F),a(4,5,P),a(3,5,W),a(7,3,A)]}reset(){this.molecules=[],this.timestep=0;for(let e of this.chamber)e.temperature=E}addMolecule(e,o){if(this.molecules.length>=this.options.maxMolecules)return!1;let i=this.chamber[1].walls[4].end[1],s=Math.min(i.x,Math.max(0,Math.trunc(e/m))),n=Math.min(i.y,Math.max(0,Math.trunc(o/m))),r=this.chamber[0].temperature,a=this.frand(0,2*Math.PI),l=D(r),c={x:Math.cos(a)*l,y:Math.sin(a)*l},u=this.xmid,w=s===u?c.x>0?1:0:s<u?0:1,_={temperature:r,pos:{x:s,y:n},vel:c,collisionPos:{x:s,y:n},collisionTime:0,collisionWall:null,thisBox:w,path:[{x:s,y:n,t:0}]};return this.findNextCollision(_),this.molecules.push(_),!0}fill(e,o){for(;this.addMolecule(e,o););}step(){for(let e of this.molecules)this.dynamics(e);this.timestep++}get xmid(){return this.chamber[0].walls[0].end[0].x}frand(e,o){return this.random()*(o-e)+e}dynamics(e){let o=this.options.timestepSize;e.path=[{...e.pos,t:0}];let i=0;for(;e.collisionTime<=o;){if(++i>ce)return;e.path.push({...e.collisionPos,t:e.collisionTime}),this.collide(e),this.findNextCollision(e)}e.pos.x+=e.vel.x*o,e.pos.y+=e.vel.y*o,e.collisionTime-=o,e.path.push({...e.pos,t:o})}collide(e){let{randomBounce:o,equilibrium:i}=this.options,s=this.whichCorner(e.collisionPos,e.thisBox),{reflect:n,toRotate:r,fromRotate:a}=pe[s||e.collisionWall.type],l=e.vel.x*n.x,c=e.vel.y*n.y,u=l*r[0][0]+c*r[0][1],w=l*r[1][0]+c*r[1][1],_;Math.abs(u)>R?_=Math.atan(w/u):_=w>0?Math.PI/2:-Math.PI/2;let te=this.frand(s?0:-Math.PI/2,Math.PI/2);_=(1-o)*_+o*te,e.temperature=(1-i)*e.temperature+i*this.chamber[e.thisBox].temperature;let H=D(e.temperature);u=H*Math.cos(_),w=H*Math.sin(_),e.vel.x=u*a[0][0]+w*a[0][1],e.vel.y=u*a[1][0]+w*a[1][1]}whichCorner({x:e,y:o},i){let s=this.xmid,n=this.chamber[1].walls[4].end[1],r=i===0?0:s,a=i===0?s:n.x;return o===0?e===r?he:e===a?de:0:o===n.y?e===r?ue:e===a?me:0:0}findNextCollision(e){let o={...e.collisionPos};for(;!this.tryNextCollision(e,o);)this.recoveries++,e.collisionPos={...o},this.aimInside(e)}aimInside(e){let[o,i]=[this.chamber[e.thisBox].walls[2].end[0],this.chamber[e.thisBox].walls[4].end[1]],s=o.x+this.frand(.1,.9)*(i.x-o.x)-e.collisionPos.x,n=o.y+this.frand(.1,.9)*(i.y-o.y)-e.collisionPos.y,r=Math.hypot(s,n)||1,a=D(e.temperature);e.vel.x=s/r*a,e.vel.y=n/r*a}tryNextCollision(e,o){let i=this.goesThroughHole(e)?1-e.thisBox:e.thisBox;for(let s of this.chamber[i].walls.slice(1)){if(s===e.collisionWall)continue;let n=fe(e,s);if(n)return e.vel.x=(n.x-o.x)/n.t,e.vel.y=(n.y-o.y)/n.t,e.pos={...o},e.collisionPos={x:n.x,y:n.y},e.collisionTime=n.t,e.collisionWall=s,e.thisBox=i,!0}return!1}goesThroughHole(e){let o=this.chamber[e.thisBox].walls[0],{x:i,y:s}=e.collisionPos;if(Math.abs(e.vel.x)<R)return!1;let n=(o.end[0].x-i)/e.vel.x;if(n<=0)return!1;let r=Math.trunc(s+e.vel.y*n);if(!(r>o.end[0].y&&r<o.end[1].y))return!1;if(e.vel.x<0||Math.abs(e.vel.y)<R)return!0;let a=((e.vel.y>0?this.heightMM:0)-s)/e.vel.y;return Math.trunc(i+e.vel.x*a)!==o.end[0].x}};function fe(t,e){let[o,i]=e.end,{x:s,y:n}=t.collisionPos;if(e.type===F||e.type===W){if(Math.abs(t.vel.y)<R)return null;let l=(o.y-n)/t.vel.y;if(l<=0)return null;let c=Math.trunc(s+t.vel.x*l);return c>=o.x&&c<=i.x?{x:c,y:o.y,t:l}:null}if(Math.abs(t.vel.x)<R)return null;let r=(o.x-s)/t.vel.x;if(r<=0)return null;let a=Math.trunc(n+t.vel.y*r);return a>=o.y&&a<=i.y?{x:o.x,y:a,t:r}:null}function K(t,e){if(e>=1)return t.pos;let{path:o}=t,i=e*o.reduce((s,n)=>s+n.t,0);for(let s=1;s<o.length;s++){let[n,r]=[o[s-1],o[s]];if(i<=r.t&&r.t>0){let a=i/r.t;return{x:n.x+(r.x-n.x)*a,y:n.y+(r.y-n.y)*a}}i-=r.t}return t.pos}var O=4;function Q(t,e,{motion:o,foreground:i},s,n){t.setTransform(1,0,0,1,0,0),t.globalCompositeOperation="source-over",t.clearRect(0,0,t.canvas.width,t.canvas.height),t.setTransform(n,0,0,n,0,0),t.fillStyle=i;for(let r of e.chamber)for(let{end:a}of r.walls.slice(1)){let[l,c]=a;t.fillRect(l.x*m,l.y*m,(c.x-l.x)*m+1,(c.y-l.y)*m+1)}if(o==="original"){t.globalCompositeOperation="xor";for(let{pos:r}of e.molecules)t.fillRect(Math.trunc(r.x)*m,Math.trunc(r.y)*m,O,O)}else for(let r of e.molecules){let{x:a,y:l}=K(r,s);t.fillRect(a*m,l*m,O,O)}}var Y={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10,PageUp:50,PageDown:-50};function V(t,e){let o=t.querySelector(".thumb"),i=0,s=a=>{i=Math.min(x,Math.max(0,a)),o.style.top=`${(1-i/x)*100}%`,t.setAttribute("aria-valuenow",i.toFixed(0)),t.setAttribute("aria-valuetext",`${i.toFixed(1)} K`)},n=a=>{s(a),e(i)},r=a=>{let c=t.getBoundingClientRect().top+t.clientTop;n(x*(1-(a.clientY-c)/t.clientHeight))};return t.setAttribute("aria-valuemin","0"),t.setAttribute("aria-valuemax",String(x)),t.addEventListener("mousedown",a=>{a.button===1&&a.preventDefault()}),t.addEventListener("pointerdown",a=>{a.button>1||(t.setPointerCapture(a.pointerId),r(a))}),t.addEventListener("pointermove",a=>{t.hasPointerCapture(a.pointerId)&&r(a)}),t.addEventListener("keydown",a=>{if(a.key==="Home")n(x);else if(a.key==="End")n(0);else if(a.key in Y)n(i+Y[a.key]);else return;a.preventDefault()}),s}var _e=250,d=t=>document.getElementById(t),h=j(location.search);for(let t of["foreground","background"])CSS.supports("color",h[t])||(h[t]=p[t]);document.documentElement.style.setProperty("--fg",h.foreground);document.documentElement.style.setProperty("--bg",h.background);var M=d("lab"),b=M.querySelector("canvas"),be=b.getContext("2d"),y=h.width,g=h.height;M.style.width=`${y}px`;M.style.height=`${g}px`;var f=new B(h,y,g),S=h.delay,G=0,v=0;function I(){let t=window.devicePixelRatio||1,e=Math.round(y*t),o=Math.round(g*t);(b.width!==e||b.height!==o)&&(b.width=e,b.height=o,b.style.width=`${y}px`,b.style.height=`${g}px`),Q(be,f,h,S/h.delay,t),d("clock").textContent=`${(f.time/1e3).toFixed(3).padStart(6)} msec`}function J(t){for(S+=Math.min(_e,Math.max(0,t-G)),G=t;S>=h.delay;)f.step(),S-=h.delay;I(),v=requestAnimationFrame(J)}function X(t){t&&!v?(G=performance.now(),v=requestAnimationFrame(J)):t||(cancelAnimationFrame(v),v=0),d("run").setAttribute("aria-pressed",String(t)),d("pause").setAttribute("aria-pressed",String(!t))}var we=f.chamber.map((t,e)=>{let o=d(`tempDisplay${e}`),i=n=>{t.temperature=n,o.textContent=`${n.toFixed(1)} K`},s=V(d(`tempControl${e}`),i);return n=>{s(n),i(n)}});function ee(){X(!1),f.reset(),S=h.delay;for(let t of we)t(E);I()}d("quit").addEventListener("click",ee);d("run").addEventListener("click",()=>X(!0));d("pause").addEventListener("click",()=>X(!1));d("step").addEventListener("click",()=>{f.step(),v||(S=h.delay),I()});$(d("help"),d("helpShell"));b.addEventListener("mousedown",t=>{if(t.button>1)return;t.preventDefault();let e=b.getBoundingClientRect(),o=t.clientX-e.left,i=t.clientY-e.top;t.button===1||t.shiftKey?f.fill(o,i):f.addMolecule(o,i),I()});new ResizeObserver(()=>{let t=Math.max(T,M.clientWidth),e=Math.max(T,M.clientHeight);t===y&&e===g||(y=t,g=e,f.resize(t,e),I())}).observe(M);Z();ee();h.autoStart&&(f.fill(y/4,g/2),X(!0));})();
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 # Installing xgas
 
 The application is one static file, `dist/index.html`, with no external
-requests.
+requests. A built copy is in the repository, so to only run it, skip to step 2.
 
-## 1. Build
+## 1. Build (only after changing the source)
 
 Needs Node.js 22.18 or later.
 
@@ -11,6 +11,8 @@ Needs Node.js 22.18 or later.
 npm ci
 npm run check    # type check, tests, and build to dist/index.html
 ```
+
+Commit the rebuilt `dist/index.html` together with the source change.
 
 ## 2. Serve with Python
 

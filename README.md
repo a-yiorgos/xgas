@@ -63,8 +63,8 @@ npm run check    # type check, tests and build
 
 `dist/index.html` is the whole application: one file with no external requests.
 Copy it to any static web host, or open it directly from disk. See
-[INSTALL.md](INSTALL.md) for serving it with Python. `dist/` is not
-committed.
+[INSTALL.md](INSTALL.md) for serving it with Python. `dist/` is
+committed, so a checkout works without building.
 
 ## Differences from the original
 

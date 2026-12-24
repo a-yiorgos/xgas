@@ -14,6 +14,7 @@ lists every deliberate difference from the original.
 ## Commands
 
 - `npm run check`: type check, tests and build. Run it before every commit.
+  `dist/index.html` is committed: include the rebuilt file with source changes.
 - `npm run dev`: local server that rebuilds on every page load.
 - `node --test test/sim.test.ts`: one test file. Node runs TypeScript directly.
 
