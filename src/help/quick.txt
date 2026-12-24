@@ -1,0 +1,13 @@
+                                xgas Quick Help
+
+              MB 1 in chamber:   create 1 molecule
+              MB 2 in chamber:   create maximum number of molecules
+
+              run/pause:      toggle single step mode
+              step:           move one timestep
+
+              Browser version:
+              Shift+click:    same as MB 2
+              scrollbars:     drag, or arrow keys when focused
+              window corner:  drag to resize (removes the molecules)
+              quit:           stop and reset

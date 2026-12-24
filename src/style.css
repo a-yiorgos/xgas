@@ -1,0 +1,88 @@
+/* Athena widget look: 1px borders, 4px spacing, no colour, no rounding. */
+:root { --fg: black; --bg: white; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+  align-items: flex-start;
+  /* The X root window weave */
+  background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 4px 4px;
+  color: var(--fg);
+  font: 15px/1 "9x15", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+.window { background: var(--bg); color: var(--fg); border: 2px solid var(--fg); }
+dialog.window { position: static; margin: 0; padding: 0; max-width: 100%; }
+.titlebar {
+  margin: 0;
+  padding: 3px;
+  border-bottom: 1px solid var(--fg);
+  font: inherit;
+  text-align: center;
+}
+.frame { padding: 4px; display: flex; flex-direction: column; gap: 4px; }
+.row { display: flex; gap: 4px; }
+
+button, .label { border: 1px solid var(--fg); padding: 3px 5px; }
+button {
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { box-shadow: inset 0 0 0 1px var(--fg); }
+button:active, button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.gap { margin-left: 40px; }
+.wide-gap { margin-left: 96px; }
+.label { min-width: 84px; min-height: 23px; text-align: center; white-space: pre; }
+#clock { flex: 1; }
+
+.scrollbar {
+  position: relative;
+  flex: none;
+  width: 16px;
+  border: 1px solid var(--fg);
+  cursor: ns-resize;
+  overflow: hidden;
+  touch-action: none;
+}
+.thumb {
+  position: absolute;
+  width: 100%;
+  height: 7px;
+  margin-top: -3px;
+  background: repeating-conic-gradient(var(--fg) 0 25%, var(--bg) 0 50%) 0 0 / 2px 2px;
+}
+
+/* content-box: the resources give the size inside the border */
+#lab {
+  box-sizing: content-box;
+  border: 1px solid var(--fg);
+  min-width: 60px;
+  min-height: 60px;
+  overflow: hidden;
+  resize: both;
+}
+#lab canvas { display: block; cursor: crosshair; touch-action: manipulation; }
+
+#helpText {
+  width: 475px;
+  max-width: 100%;
+  height: 450px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--fg);
+  overflow: auto;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+@media (max-width: 420px) {
+  body { padding: 8px; }
+}

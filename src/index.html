@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+INLINE_LICENSE
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xgas</title>
+<style>/*INLINE_CSS*/</style>
+</head>
+<body>
+<main class="window">
+  <h1 class="titlebar">xgas</h1>
+  <div class="frame">
+    <div class="row">
+      <button id="quit" title="Stop and reset">quit</button>
+      <button id="run" class="gap" aria-pressed="false">run</button>
+      <button id="pause" aria-pressed="false">pause</button>
+      <button id="step">step</button>
+      <button id="help" class="gap">help</button>
+    </div>
+    <div class="row">
+      <div id="tempControl0" class="scrollbar" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Left box temperature"><div class="thumb"></div></div>
+      <div id="lab"><canvas role="img" aria-label="Gas chamber: two boxes joined by a hole. Click to add a molecule, Shift+click to fill."></canvas></div>
+      <div id="tempControl1" class="scrollbar" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Right box temperature"><div class="thumb"></div></div>
+    </div>
+    <div class="row">
+      <div id="tempDisplay0" class="label"></div>
+      <div id="clock" class="label"></div>
+      <div id="tempDisplay1" class="label"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="helpShell" class="window" aria-label="xgas help">
+  <div class="titlebar">helpShell</div>
+  <div class="frame">
+    <div class="row">
+      <button id="helpQuit">quit</button>
+      <button id="helpQuick" class="wide-gap">quick</button>
+      <button id="helpMan">man</button>
+      <button id="helpDoc">doc</button>
+    </div>
+    <pre id="helpText" tabindex="0"></pre>
+  </div>
+</dialog>
+<script>/*INLINE_JS*/</script>
+</body>
+</html>
