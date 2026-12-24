@@ -1,7 +1,8 @@
 # Notes for agents
 
 Browser port of the X11R5 `xgas` client: TypeScript, no runtime dependencies,
-built into one static HTML file. `README.md` is the user documentation and
+built into one static HTML file. `INSTALL.md` covers building and serving it.
+`README.md` is the user documentation and
 lists every deliberate difference from the original.
 
 ## Branches

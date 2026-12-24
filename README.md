@@ -62,7 +62,8 @@ npm run check    # type check, tests and build
 ```
 
 `dist/index.html` is the whole application: one file with no external requests.
-Copy it to any static web host, or open it directly from disk. `dist/` is not
+Copy it to any static web host, or open it directly from disk. See
+[INSTALL.md](INSTALL.md) for serving it with Python. `dist/` is not
 committed.
 
 ## Differences from the original
